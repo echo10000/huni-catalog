@@ -1,0 +1,22 @@
+Huni chord-chart data attribution
+
+Source: ChoCo: the Chord Corpus, release 1.0.0, by Jacopo de Berardinis,
+Albert Meroño-Peñuela, Andrea Poltronieri and Valentina Presutti, and the
+underlying collection contributors credited in the ChoCo release.
+
+Dataset: https://doi.org/10.5281/zenodo.7706751
+Original collection credits: https://github.com/smashub/choco/tree/v1.0.0
+Dataset license: https://github.com/smashub/choco/blob/v1.0.0/LICENSE.md
+For the included partitions: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Included sources: McGill Billboard, iReal Pro, Isophonics, Robbie Williams,
+Rolling Stone Rock Corpus, RWC Popular Music, USPOP2002 and Wikifonia.
+Each catalog entry identifies its original collection and record number.
+
+Huni selects entries with title, credit and recognizable harmonic changes.
+It collapses consecutive identical chords, removes bass inversions, reduces
+extensions and alterations to playable guitar voicings, and displays source
+positions as minutes:seconds or measure.beat. The pack contains chord data
+and credits. It includes no lyrics, melodies or recordings from this corpus.
+No endorsement by the data providers or credited musicians is implied.
