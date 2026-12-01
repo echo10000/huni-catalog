@@ -15,8 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 WEEK = "https://api.listenbrainz.org/1/stats/sitewide/recordings?range=week&count=100"
 CARDINOTE = "https://github.com/cardinote/christmas-chords-lyrics"
-# Pin the edition reviewed for public-domain repertoire and MIT distribution.
-REV = "9d66c51ce7481a56de6b12ce314607e8060929b5"
+REF = "https://api.github.com/repos/cardinote/christmas-chords-lyrics/commits/master"
 CHORD = re.compile(r"[A-G](?:[#b♯♭])?(?:maj7|m7|m9|m|7|dim7|dim|aug|sus2|sus4|5)?")
 PITCH = "C C♯ D E♭ E F F♯ G A♭ A B♭ B".split()
 
@@ -91,15 +90,21 @@ def parse_chordpro(text):
 
 
 def cardinote():
-    data = fetch(f"https://codeload.github.com/cardinote/christmas-chords-lyrics/zip/{REV}", 32_000_000)
+    revision = json.loads(fetch(REF, 2_000_000))["sha"]
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("Invalid provider revision")
+    data = fetch(f"https://codeload.github.com/cardinote/christmas-chords-lyrics/zip/{revision}", 32_000_000)
     charts = []
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        readme = archive.read(next(p for p in archive.namelist() if p.endswith("/README.md"))).decode()
+        if "songs in the public domain" not in readme.lower():
+            raise ValueError("Recheck the provider repertoire terms")
         for name in sorted(archive.namelist()):
             if "/src/" not in name or not name.endswith(".txt"):
                 continue
             chart = parse_chordpro(archive.read(name).decode("utf-8-sig"))
             chart.update(id="live-cardinote-" + Path(name).stem.lower(), arrangement="Cardinote songbook",
-                         credit="Cardinote Inc. · MIT", source=f"{CARDINOTE}/blob/{REV}/src/{Path(name).name}")
+                         credit="Cardinote Inc. · MIT", source=f"{CARDINOTE}/blob/{revision}/src/{Path(name).name}")
             charts.append(chart)
         notice = archive.read(next(p for p in archive.namelist() if p.endswith("/LICENSE"))).decode()
     if not charts or "MIT License" not in notice:
@@ -177,10 +182,10 @@ def main():
     full = {(identity(c["title"]),identity(c["artist"])) for c in [*bundled,*result["charts"]] if not c["id"].startswith("choco-")}
     resolved = {t["mbid"] for t in result["rankings"] if t["status"]=="full" and t["mbid"]}
     resolved.update(c["recordingMbid"] for c in result["charts"] if c.get("recordingMbid"))
-    atomic(queue_path,[t for key,t in queue.items() if key not in full and t.get("mbid") not in resolved])
     current=ROOT/"catalog.json"
     if current.exists() and json.loads(current.read_text(encoding="utf-8"))["end"] > result["end"]:
         raise ValueError("Upstream ranking moved backwards")
+    atomic(queue_path,[t for key,t in queue.items() if key not in full and t.get("mbid") not in resolved])
     atomic(current,result)
     print(result["start"],result["end"],result["counts"],"full editions imported:",len(result["charts"]))
 
